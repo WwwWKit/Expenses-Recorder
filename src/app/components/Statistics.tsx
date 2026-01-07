@@ -4,6 +4,7 @@ import type { Expense } from './AddExpenseSheet';
 interface StatisticsProps {
   expenses: Expense[];
   selectedMonth: Date;
+  onCategoryClick: (category: string) => void;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -24,7 +25,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   Other: '📦',
 };
 
-export function Statistics({ expenses }: StatisticsProps) {
+export function Statistics({ expenses, onCategoryClick }: StatisticsProps) {
   const categoryData = useMemo(() => {
     const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
     
@@ -44,8 +45,8 @@ export function Statistics({ expenses }: StatisticsProps) {
   }, [expenses]);
 
   return (
-    <div className="bg-card rounded-2xl p-4 border border-border">
-      <h3 className="font-semibold mb-4">Spending by Category</h3>
+    <div className="bg-gradient-to-br from-white to-gray-50 rounded-3xl p-5 border border-gray-200 shadow-lg">
+      <h3 className="font-bold text-lg mb-5 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Spending by Category</h3>
       
       {categoryData.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-8">
@@ -54,24 +55,30 @@ export function Statistics({ expenses }: StatisticsProps) {
       ) : (
         <div className="space-y-4">
           {categoryData.map(({ category, amount, percentage }) => (
-            <div key={category}>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">{CATEGORY_ICONS[category]}</span>
-                  <span className="text-sm font-medium">{category}</span>
+            <button
+              key={category}
+              onClick={() => onCategoryClick(category)}
+              className="w-full text-left hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 rounded-xl p-3 -m-3 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-full ${CATEGORY_COLORS[category]} flex items-center justify-center shadow-lg`}>
+                    <span className="text-xl">{CATEGORY_ICONS[category]}</span>
+                  </div>
+                  <span className="text-sm font-semibold">{category}</span>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold">RM{amount.toFixed(2)}</p>
-                  <p className="text-xs text-muted-foreground">{percentage.toFixed(1)}%</p>
+                  <p className="text-sm font-bold">RM{amount.toFixed(2)}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{percentage.toFixed(1)}%</p>
                 </div>
               </div>
-              <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div className="h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
                 <div 
-                  className={`h-full ${CATEGORY_COLORS[category]} transition-all duration-500`}
+                  className={`h-full ${CATEGORY_COLORS[category]} transition-all duration-700 ease-out shadow-sm`}
                   style={{ width: `${percentage}%` }}
                 />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}

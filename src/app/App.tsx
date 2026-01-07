@@ -15,6 +15,7 @@ export default function App() {
 
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<'expenses' | 'statistics'>('expenses');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
     localStorage.setItem('expenses', JSON.stringify(expenses));
@@ -32,8 +33,30 @@ export default function App() {
     setExpenses(prev => prev.filter(expense => expense.id !== id));
   };
 
+  const handleCategorySelect = (category: string) => {
+    setSelectedCategory(category);
+    setActiveTab('expenses'); // Switch to expenses tab to show filtered results
+  };
+
+  const handleClearCategoryFilter = () => {
+    setSelectedCategory(null);
+  };
+
   // Filter expenses by selected month
   const filteredExpenses = useMemo(() => {
+    return expenses.filter(expense => {
+      const expenseDate = new Date(expense.date);
+      const matchesMonth = expenseDate.getMonth() === selectedMonth.getMonth() &&
+             expenseDate.getFullYear() === selectedMonth.getFullYear();
+      
+      const matchesCategory = !selectedCategory || expense.category === selectedCategory;
+      
+      return matchesMonth && matchesCategory;
+    });
+  }, [expenses, selectedMonth, selectedCategory]);
+
+  // Get all month expenses without category filter for summary cards
+  const monthExpenses = useMemo(() => {
     return expenses.filter(expense => {
       const expenseDate = new Date(expense.date);
       return expenseDate.getMonth() === selectedMonth.getMonth() &&
@@ -48,8 +71,23 @@ export default function App() {
           {/* Sticky Header with Summary and Month Filter */}
           <div className="sticky top-0 z-20 bg-gray-50 pt-10 sm:pt-12 pb-2">
             <div className="max-w-2xl mx-auto px-4 sm:px-6">
-              <ExpenseSummary expenses={filteredExpenses} selectedMonth={selectedMonth} />
+              <ExpenseSummary 
+                expenses={monthExpenses} 
+                selectedMonth={selectedMonth}
+                onCategoryClick={handleCategorySelect}
+              />
               <MonthFilter selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} />
+              {selectedCategory && (
+                <div className="mb-4 flex items-center gap-2 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-full px-4 py-2.5 w-fit shadow-sm">
+                  <span className="text-sm font-semibold text-indigo-900">Filtered: {selectedCategory}</span>
+                  <button 
+                    onClick={handleClearCategoryFilter}
+                    className="text-indigo-600 hover:text-indigo-800 ml-1 hover:bg-white/50 rounded-full p-0.5 transition-all"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -68,7 +106,7 @@ export default function App() {
           {/* Sticky Header with Summary and Month Filter */}
           <div className="sticky top-0 z-20 bg-gray-50 pt-10 sm:pt-12 pb-2">
             <div className="max-w-2xl mx-auto px-4 sm:px-6">
-              <StatisticsSummary expenses={filteredExpenses} allExpenses={expenses} selectedMonth={selectedMonth} />
+              <StatisticsSummary expenses={monthExpenses} allExpenses={expenses} selectedMonth={selectedMonth} />
               <MonthFilter selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} />
             </div>
           </div>
@@ -76,7 +114,11 @@ export default function App() {
           {/* Scrollable Content */}
           <div className="flex-1 overflow-auto scrollbar-hide">
             <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-6">
-              <Statistics expenses={filteredExpenses} selectedMonth={selectedMonth} />
+              <Statistics 
+                expenses={monthExpenses} 
+                selectedMonth={selectedMonth}
+                onCategoryClick={handleCategorySelect}
+              />
             </div>
           </div>
         </>
